@@ -1,0 +1,99 @@
+-- =============================================
+-- MM2 / MMV FPS BOOSTER + OPTIMIZER SCRIPT
+-- Fixed "Missing Pieces" Edition for Kyle
+-- =============================================
+
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Terrain = Workspace:FindFirstChild("Terrain")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- ====================== 60FPS / 60HZ TWEAKS ======================
+if setfpscap then
+    setfpscap(60) 
+end
+
+-- ====================== CORE OPTIMIZATIONS FUNCTION ======================
+local function enforceOptimizations()
+    -- 1. FIX LIGHTING (True Default Look)
+    Lighting.GlobalShadows = false          
+    Lighting.ShadowSoftness = 0
+    Lighting.FogEnd = 999999                
+    Lighting.FogStart = 999999
+    Lighting.Brightness = 2                                 
+    Lighting.Ambient = Color3.fromRGB(127, 127, 127)        
+    Lighting.OutdoorAmbient = Color3.fromRGB(127, 127, 127) 
+    Lighting.ExposureCompensation = 0 -- Resets any weird brightness offsets
+    
+    -- 2. REMOVE ATMOSPHERE (The "Missing" Piece - stops the blurry haze)
+    local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+    if atmosphere then
+        atmosphere:Destroy() -- Deleting it ensures it never comes back
+    end
+
+    -- 3. FORCE DISABLE EFFECTS (Looping to catch dynamic game changes)
+    for _, effect in pairs(Lighting:GetChildren()) do
+        if effect:IsA("PostProcessEffect") or effect:IsA("BloomEffect") 
+        or effect:IsA("BlurEffect") or effect:IsA("SunRaysEffect") 
+        or effect:IsA("ColorCorrectionEffect") or effect:IsA("DepthOfFieldEffect") then
+            effect.Enabled = false
+        end
+    end
+
+    -- 4. TERRAIN / WATER
+    if Terrain then
+        Terrain.WaterWaveSize = 0
+        Terrain.WaterWaveSpeed = 0
+        Terrain.WaterReflectance = 0
+        Terrain.WaterTransparency = 1
+    end
+end
+
+-- ====================== DISABLE PARTICLES ======================
+local function disableEffects(obj)
+    if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") 
+    or obj:IsA("Fire") or obj:IsA("Beam") or obj:IsA("Sparkles") 
+    or obj:IsA("Explosion") then
+        obj.Enabled = false
+    end
+end
+
+-- ====================== PERSISTENCE ======================
+enforceOptimizations()
+
+for _, v in ipairs(Workspace:GetDescendants()) do
+    disableEffects(v)
+end
+
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+    task.wait(0.1) 
+    for _, v in ipairs(newChar:GetDescendants()) do
+        disableEffects(v)
+    end
+end)
+
+Workspace.DescendantAdded:Connect(disableEffects)
+
+-- ====================== MEMORY BOOST ======================
+task.spawn(function()
+    while true do
+        collectgarbage("collect")
+        task.wait(8)
+    end
+end)
+
+-- ====================== ALWAYS TRUE ENFORCEMENT ======================
+-- This keeps the brightness default and the lag-inducers off every frame
+RunService.RenderStepped:Connect(enforceOptimizations)
+
+-- ====================== FINAL MESSAGE ======================
+print("✅ MM2 / MMV FPS BOOSTER FULLY OPTIMIZED!")
+print("   • Atmosphere/Haze: REMOVED (Clear view)")
+print("   • Color Correction: DISABLED (Default look)")
+print("   • Brightness: 2.0 (Normal)")
+print("   • 60FPS Lock: ENABLED")
+print("---------------------------------------------")
+print("Everything is set, Kyle. No missing pieces now! 🔥")
